@@ -14,7 +14,7 @@ RTG on PiStorm64 consists of three layers:
    Kernel PiStorm64 uses DRM/KMS + Raylib on the Raspberry Pi to render a framebuffer.
 
 2. **PiGFX card driver**
-   `pigfx.card` (formerly `pigfx020.card`) is the Picasso96 **card driver** that bridges the Pi-side framebuffer to the Amiga.
+   `pigfx020.card` (formerly `pigfx020.card`) is the Picasso96 **card driver** that bridges the Pi-side framebuffer to the Amiga.
 
 3. **Picasso96 on the Amiga**
    Picasso96 provides screen modes, memory handling, and application integration.
@@ -149,7 +149,7 @@ LIBS:Picasso96/
 Example:
 
 ```
-copy pigfx.card LIBS:Picasso96/
+copy pigfx020.card LIBS:Picasso96/
 ```
 
 This replaces the existing PiGFX card driver.
