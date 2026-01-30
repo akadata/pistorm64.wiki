@@ -2,6 +2,8 @@
 
 Welcome to the PiStorm64 wiki. This is the living notebook for everything around running, hacking, and extending PiStorm64 on real Amiga hardware.
 
+We break the mold a little, 68030, 68881 is default CPU/FPU and untested likely 68020 , 68010, 68000 emulation prevented without changing the compile option to allow min CPU.
+
 The goal: make it easy for someone who just unboxed a Pi and an adapter to get from “bare board” to “daily‑driver Amiga with RTG, network, audio, and storage” – then keep going into deep internals when curiosity demands it.
 
 ---
