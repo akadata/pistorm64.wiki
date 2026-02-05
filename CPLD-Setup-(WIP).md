@@ -1,251 +1,186 @@
 # CPLD Setup (WIP)
 
-This page is a work in progress. Expect rough edges, missing screenshots, and the occasional FC-line gremlin.
+This page is a **work in progress**. We need testers to validate and report back on different hosts and programmer adapters.
 
-The goal here is simple:
+## Scope
 
-* Get a working toolchain on a modern Linux box (Arch in these examples).
-* Detect a USB-Blaster-style programmer.
-* Build and flash the PiStorm FC CPLD image.
-* Capture enough data from testers to make this repeatable.
+This covers:
+- Installing Quartus/ModelSim tooling on Arch.
+- Detecting a USB‑Blaster.
+- Building PiStorm FC CPLD bitstreams.
+- Basic programming workflow.
 
-This page does not try to cover full hardware bring-up, board revisions, or jumper settings on every clone under the sun. Those belong in board-specific sub-pages.
+It does **not** cover full hardware bring‑up or board‑specific jumper details. If you have a different CPLD board, please add notes.
 
-## 1. Scope
+## Requirements
 
-Covered here:
+- Supported USB‑Blaster (or compatible) programmer.
+- Intel/Altera Quartus tooling (Quartus Prime Lite is fine).
+- Access to the PiStorm FC RTL.
 
-* Installing Intel Quartus / ModelSim on Arch Linux.
-* Detecting USB-Blaster compatible programmers.
-* Building PiStorm FC CPLD bitstreams from the repo RTL.
-* Programming via Quartus GUI or command line.
-* What information to report back when something fails.
+Primary EPM240 FC/BERR variant:
 
-Not covered (yet):
-
-* Full signal-level documentation of the FC line.
-* Board-specific jumper settings or alternate CPLD pinouts.
-* Timing margins or oscilloscope-level debugging.
-
-## 2. Requirements
-
-You need:
-
-* A supported USB-Blaster or compatible JTAG programmer.
-
-* Intel/Altera Quartus Lite (20.1 used in the examples).
-
-* Access to the PiStorm FC RTL under:
-
-  `rtl/fc_amiga/fc_amiga/`
-
-* A PiStorm FC-capable board wired correctly to the CPLD.
-
-Hardware must be connected in a safe state:
-
-* Amiga powered down while wiring JTAG.
-* No hot-plugging JTAG on a live, glitchy bus.
-* Check polarity on the JTAG header twice before powering anything.
-
-## 3. Tooling on Arch Linux
-
-On Arch, Quartus Lite can be installed from AUR:
-
-```bash
-yay -S quartus-free-devinfo-arria_lite
+```
+rtl.fc/
 ```
 
-This installs the Intel FPGA tools under:
+Legacy FC RTL (older flow):
 
-* Quartus: `/opt/intelFPGA/20.1/quartus/`
-* ModelSim: `/opt/intelFPGA/20.1/modelsim_ase/bin/`
-
-Example contents of the ModelSim bin directory:
-
-```text
-drill      jobspy  qhgencomp  qhsim     qvlcom    sm_entity  vcover  vencrypt   vlib   vopt  wlf2log     xml2ucdb
-dumplog64  qhcvt   qhlib      qrun      sccom     triage     vcd2wlf vdel       vlog   vovl  wlf2vcd
-flps_util  qhdel   qhmake     qverilog  scgenmod  vcom       vdir    vgencomp   vmake  vsim  wlfman
-hm_entity  qhdir   qhmap      qvhcom    sdfcom    vcd2wlf    verror  vhencrypt  vmap   vrun  wlfrecover
 ```
-
-Other distros will have different install paths, however the flow is the same: Quartus + jtagconfig must be present and runnable.
-
-## 4. USB-Blaster detection
-
-First make sure the host can see the programmer at all.
-
-After plugging in the USB-Blaster:
-
-```bash
-dmesg | tail
-```
-
-You should see the device attach on USB.
-
-Then ask Quartus which JTAG devices are visible:
-
-```bash
-sudo /opt/intelFPGA/20.1/quartus/bin/jtagconfig
-```
-
-Typical outcomes:
-
-* JTAG chain listing one or more FPGA/CPLD devices → good.
-* "Insufficient port permissions" → the device exists, however permissions are wrong.
-* Nothing at all → either wrong cable, wrong USB port, or programmer not supported.
-
-Running `jtagconfig` as root usually bypasses permissions:
-
-```bash
-sudo /opt/intelFPGA/20.1/quartus/bin/jtagconfig
-```
-
-Long-term, a udev rule is recommended so normal users can access the programmer without sudo. Vendor/product IDs depend on the specific USB-Blaster clone, so those are not hard-coded here.
-
-## 5. PiStorm FC RTL layout
-
-PiStorm FC RTL lives under:
-
-```text
 rtl/fc_amiga/fc_amiga/
 ```
 
-Key files:
+## Arch Linux install
 
-* `pistorm_fc.v` – FC line and related CPLD logic for the Amiga bus.
-* `README.md` – pinout and behavioral notes.
-* `build_svf.sh` – helper script to drive Quartus and produce an `.svf` for programming.
+Quartus is required for compilation (`quartus_sh`, `quartus_cpf`). ModelSim alone is not enough.
 
-First step is always to read the local README:
+Recommended AUR packages:
 
-```bash
-cd rtl/fc_amiga/fc_amiga
-less README.md
+```
+yay -S quartus-free-quartus quartus-free-devinfo-max
 ```
 
-That file should describe:
+Optional packages:
 
-* Target device (CPLD/FPGA type).
-* JTAG chain expectations.
-* Any board-specific quirks for this RTL block.
-
-## 6. Building an SVF bitstream
-
-From the repo root:
-
-```bash
-cd rtl/fc_amiga/fc_amiga
-./build_svf.sh
+```
+yay -S quartus-free-help quartus-free-questa arrow-usb-blaster
 ```
 
-Expected behaviour:
+Alternative (older but known‑good for MAX II): `quartus-130` (Quartus II 13.0 SP1).
 
-* Quartus command-line tools run.
-* A `.svf` programming file is generated in the same directory (or a documented output directory).
+Quartus typically installs under `/opt/intelFPGA/`:
 
-If the script fails:
+```
+/opt/intelFPGA/20.1/quartus/bin/
+/opt/intelFPGA/20.1/modelsim_ase/bin/
+```
 
-* Capture the full terminal output.
-* Note your Quartus version and any AUR package versions.
-* Check that `quartus_sh` and related tools exist under `/opt/intelFPGA/20.1/quartus/bin/`.
+Quick check:
 
-Do not guess at switches in the script. The script is the canonical flow; if it breaks, that is useful data.
+```
+which quartus_sh
+find /opt -path "*/quartus/bin/quartus_sh" -o -path "*/quartus/bin64/quartus_sh"
+```
 
-## 7. Programming the CPLD
+Example contents:
 
-### 7.1 Quartus GUI (Programmer)
+```
+drill      jobspy  qhgencomp  qhsim     qvlcom    sm_entity  vcover  vencrypt   vlib   vopt  wlf2log     xml2ucdb
+dumplog64  qhcvt   qhlib      qrun      sccom     triage     vdbg    verror     vlog   vovl  wlf2vcd
+flps_util  qhdel   qhmake     qverilog  scgenmod  vcd2wlf    vdel    vgencomp   vmake  vrun  wlfman
+hm_entity  qhdir   qhmap      qvhcom    sdfcom    vcom       vdir    vhencrypt  vmap   vsim  wlfrecover
+```
 
-1. Start Quartus.
-2. Open **Programmer** (Tools → Programmer).
-3. Click **Hardware Setup** and select your USB-Blaster.
-4. Press **Auto Detect** to scan the JTAG chain.
-5. Add the generated `.svf` or device-specific `.pof`/`.sof` file.
-6. Tick **Program/Configure**.
-7. Press **Start**.
+## USB‑Blaster detection
 
-Watch the status:
+Plug the USB‑Blaster and check for detection:
 
-* "100% (Successful)" → good.
-* Any error messages → note them exactly for the test report.
+```
+dmesg | tail
+```
 
-### 7.2 Command-line flow (generic)
+Then list JTAG chain devices:
 
-The exact command depends on device type (CPLD vs FPGA), however the basic pattern starts with confirming the chain:
-
-```bash
+```
 sudo /opt/intelFPGA/20.1/quartus/bin/jtagconfig
 ```
 
-For some devices, programming is done via `quartus_pgm`:
+If you get “Insufficient port permissions”, run `jtagconfig` as root.
 
-```bash
-sudo /opt/intelFPGA/20.1/quartus/bin/quartus_pgm -m jtag -o "p;output_file.pof"
+Optional: add a udev rule for USB‑Blaster so you don’t need sudo (example rule varies by programmer vendor ID).
+
+## PiStorm FC RTL
+
+RTL source is here:
+
+```
+rtl.fc/
 ```
 
-or via SVF playback tools depending on your board and flow. The `build_svf.sh` README should state the correct invocation for this design.
+Files:
+- `pistorm_fc.v` – FC/BERR logic (EPM240).
+- `pistorm_fc.qpf` / `pistorm_fc.qsf` – Quartus project.
+- `build_pistorm_fc.sh` – helper script to build an SVF.
 
-## 8. FC mode and software integration
+## Build an SVF (EPM240 FC/BERR)
 
-Status as of this document:
+Use the FC/BERR RTL in `rtl.fc/pistorm_fc.v` with the EPM240 project files, then:
 
-* FC mode is present in RTL however is stubbed in software and not yet enabled by default.
-* The CPLD image described here is primarily for bring-up and validation, not for end-user production yet.
-* The emulator and kernel-side components will grow into this FC support once timing and mappings are proven stable.
+```
+cd rtl.fc
+./build_pistorm_fc.sh <project_name_without_ext>
+```
 
-In practice that means:
+The script expects a Quartus project (`.qpf`/`.qsf`) in the same directory and
+will produce an `.svf` from the compiled `.pof`.
 
-* Expect "it programs and the board still boots" as the first level of success.
-* FC-specific behaviour (for example, new cycles, extra address decoding) may not yet be exercised by current software.
+If Quartus is not on PATH, set:
 
-## 9. Known issues and practical notes
+```
+export QUARTUS_ROOT=/opt/intelFPGA/20.1
+# or: export QUARTUS_BIN=/opt/intelFPGA/20.1/quartus/bin
+```
 
-* Some Linux systems require root for JTAG access unless udev rules grant user-level permissions to the programmer device node.
-* Dark GTK themes can make parts of the Quartus UI (notably Pin Planner and Assignment Editor) unreadable. Running with a light theme saves eye strain.
-* Not all USB-Blaster clones behave the same. Some work perfectly, some need extra udev tweaks, some are unreliable on certain USB controllers.
+## PI_CLK frequency (why 100 MHz)
 
-Hardware safety:
+The CPLD state machine runs from **PI_CLK** (GPIO4 / GPCLK0). This clock is
+independent of the Amiga’s 7 MHz / 3.58 MHz clocks; it only drives the CPLD’s
+internal logic that sequences transactions and samples bus edges.
 
-* Never flash a CPLD while the Amiga is in an unknown power state.
-* Do not change JTAG connections with power applied to either end.
-* If the Amiga fails to boot after flashing, power down immediately and re-check the bitstream and pin mapping.
+We default to **100 MHz** for reliability on EPM240:
+- 100 MHz is already >10× the ~7 MHz bus cadence, which is enough to sample and
+  sequence bus signals safely.
+- Quartus can meet timing more easily at 100 MHz on MAX II parts; 200 MHz often
+  triggers worst‑case timing warnings even if it works in practice.
 
-## 10. What testers should report
+If you want to run faster, you can set GPCLK to 125 MHz or 200 MHz and update
+the SDC PI_CLK period:
 
-To make this page better than a vague "it worked for me", please report:
+- 100 MHz → 10.000 ns
+- 125 MHz → 8.000 ns
+- 200 MHz → 5.000 ns
 
-1. **Board and CPLD**
+This is a policy choice: 100 MHz is “safe baseline,” while 125/200 MHz are
+“performance options” that should be validated on real hardware.
 
-   * Exact board model (PiStorm FC variant, custom carrier, etc.).
-   * CPLD / FPGA type and markings (for example, EPM240T).
+## Quartus warnings (timing + c7m_sync)
 
-2. **Programmer**
+Common warnings you might see:
+- **“c7m_sync[2] was determined to be a clock…”**  
+  `c7m_sync` is a logic‑derived sampling of the 68k clock. Quartus can treat it
+  like a derived clock even though we don’t constrain it. This is expected.
+- **“Timing requirements not met” (slow model)**  
+  This usually refers to PI_CLK. If you run 100 MHz but the SDC is still set to
+  200 MHz, you will see negative slack. Always set the SDC to match your GPCLK.
 
-   * USB-Blaster or clone model.
-   * Any extra adapters, level shifters, or JTAG interface boards.
+These warnings do not necessarily mean the CPLD will fail in hardware, but
+they are signals that your timing constraints and actual GPCLK should match.
 
-3. **Host environment**
+## Programming (generic)
 
-   * OS and version (for example, Arch Linux, kernel version).
-   * Quartus version (for example, 20.1 Lite via AUR `quartus-free-devinfo-arria_lite`).
-   * Whether you needed root or custom udev rules.
+From Quartus Programmer:
+- Open **Programmer**.
+- Auto‑detect the device.
+- Add the generated `.svf` or `.pof` (depends on the flow you used).
+- Start programming.
 
-4. **JTAG detection**
+Command‑line (example):
 
-   * Output of:
+```
+sudo /opt/intelFPGA/20.1/quartus/bin/jtagconfig
+```
 
-     ```bash
-     /opt/intelFPGA/20.1/quartus/bin/jtagconfig
-     ```
+## Notes / Known Issues
 
-   * Whether the device was detected first time or required cable tweaks.
+- Some systems need root for JTAG unless you add udev rules.
+- Dark GTK themes can make the Pin Planner unreadable; run Quartus with a light theme if needed.
 
-5. **Build results**
+## What we need from testers
 
-   * Result of `./build_svf.sh` (success/failure).
-   * Any error messages from Quartus command-line tools.
+- Exact board model and programmer.
+- Host OS and Quartus version.
+- Whether the JTAG chain is detected.
+- Whether the SVF programs correctly.
+- Any FC‑line behavior observations.
 
-6. **Programming outcome**
-
-   * Whether programming completed successfully.
-   * Any status/warning
+Please post results with logs if possible.
