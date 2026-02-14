@@ -1,7 +1,7 @@
 # Configuration
 
 The emulator uses a config file to define memory maps, ROMs, devices, and platform features.
-See `config_file/readme.md` for full syntax details.
+See `src/config_file/readme.md` for full syntax details.
 
 ## Map syntax
 
@@ -16,6 +16,11 @@ Key map types:
 - `register`: I/O / register range.
 - `ram_noalloc`: RAM backed by external buffer.
 - `wtcram`: Write-through cache region (writes go to bus).
+
+Common map options:
+- `range=LOW-HIGH` as an alternative to `address` + `size`.
+- `ovl=<addr>` for ROM overlay mirroring (e.g., Kickstart at `$00000000`).
+- `autodump_mem` / `autodump_file` to dump ROM contents when the file is missing.
 
 ## Typical Amiga maps
 
@@ -34,217 +39,100 @@ Use the CLI to direct logs:
 
 For heavy tracing only enable debug briefly, as it slows performance.
 
+## CPU/runtime control
+
+The config file supports core CPU tuning and runtime scheduling:
+
+- `cpu <type>` (e.g., `cpu 68020`).
+- `loopcycles <n>` to control how many 68k cycles run before service checks.
+- `affinity <spec>` to set thread affinity (e.g., `cpu=3,ipl=2,keyboard=1,mouse=1`).
+- `rtprio <spec>` to set SCHED_RR priorities (requires `CAP_SYS_NICE` or
+  `RLIMIT_RTPRIO`).
+
+You can also set these from the CLI:
+
 ```
-# -----------------------------------------------------------------------------
-# CPU and Platform
-# -----------------------------------------------------------------------------
-# Sets CPU type. Valid types are (probably) 68000, 68010, 68020, 68EC020, 68030,
-# 68EC030, 68040, 68EC040, 68LC040 and some STTTT thing.
+./emulator --loopcycles 400 --affinity cpu=2,ipl=3 --rtprio cpu=80,ipl=70
+```
 
-cpu 68030
-setvar no-pistorm-dev
+## Input routing (Amiga)
 
-# Set the platform to Amiga to enable all the registers and stuff.
-platform amiga
+These config commands set up keyboard/mouse forwarding:
 
+- `keyboard {grab_key} {grab|nograb} {autoconnect|noautoconnect}`
+- `kbfile <event_device>`
+- `mouse <event_device> {grab_key} {grab|nograb} {autoconnect|noautoconnect}`
 
-# -----------------------------------------------------------------------------
-# Kickstart / ROMs
-# -----------------------------------------------------------------------------
-# Map 512KB kickstart ROM to default offset.
-map type=rom address=0xF80000 size=0x80000 file=../Amiga/kick/Kickstart-v3.1-r40.068.rom ovl=0 id=kickstart autodump_mem
+## JIT vs non-JIT
 
-# Comment out the line above and uncomment the line below to automatically copy
-# the ROM contents to Pi RAM if the file isn't found
-#map type=rom address=0xF80000 size=0x80000 file=kickstart.rom ovl=1 id=kickstart autodump_mem
+- **Non-JIT (default)**: Musashi core, launched with `./emulator`.
+- **UAE JIT (experimental)**: build with `make USE_UAE_JIT=1 uae-jit` and run
+  `./emulator --jit` (`--jit-fpu` for the FPU JIT). See `UAE-JIT-Status.md` for
+  the current bring-up state.
+- Current recommendation: keep JIT disabled for normal use; use it only for bring-up/debug work.
 
-# "Blackhole" the detected slow RAM on the Amiga 600. This enables maprom to
-# work without using specifically kick v40.63
-# DO NOT ENABLE THIS UNLESS YOU ARE USING THE PISTORM ON AN AMIGA 600.
-#map type=register address=0xC00000 size=0x80000 id=blackhole_slow_a600
+## Platform variables (setvar)
 
-# Want to map an extended ROM, such as CDTV or CD32?
-#map type=rom address=0xF00000 size=0x80000 file=cdtv.rom id=extended
+These are applied in the platform-specific config (e.g. `default.cfg` under the Amiga platform):
 
+- `setvar enable_fc stub|cpld|off`
+  - `stub`: enables FC shadow logging without driving hardware (default when set with no value).
+  - `cpld`: enables FC mode intended for FC-capable CPLD bitstreams.
+  - `off`: disables FC tracking.
+- `setvar queue 0|1`
+  - Controls the userspace batch queue (`PISTORM_ENABLE_QUEUE`).
+- `setvar batch_bits <n>|true|false`
+  - Sets `PISTORM_BATCH_BITS` (e.g., 2048). `true` defaults to 2048.
 
-# -----------------------------------------------------------------------------
-# Memory Maps
-# -----------------------------------------------------------------------------
-# Map 128MB of Fast RAM at 0x8000000, also known as 32-bit Fast RAM or CPU local
-# Fast RAM. Only supported properly on select Kickstarts, such as 3.1+ for Amiga
-# 1200, 3000 and 4000.
-#map type=ram address=0x08000000 size=128M id=cpu_slot_ram
+Common defaults (Amiga):
+```
+setvar queue true
+setvar batch_bits true
+```
 
-# Fake 512K slow RAM at 0x00C00000
-#map type=ram address=0x00C00000 size=0x80000 id=slow0
-#
-## Another 512K slow at 0x00C80000
-#map type=ram address=0x00C80000 size=0x80000 id=slow1
+## Kernel module parameters (pistorm.ko)
 
-# Another 512K at 0x00D00000
-#map type=ram address=0x00D00000 size=0x80000 id=slow2
+These are set when loading the kernel module (e.g. `modprobe pistorm <param>=<value>`):
 
-# Map 128MB of Z3 Fast. Note that the address here is not actually used, as it
-# gets auto-assigned by Kickstart itself.
-# Enabling Z3 fast requires at least Kickstart 2.0.
-# If for some reason you need more than 128MB, you can change the size=128M to a
-# valid supported Z3 PIC size, like 256M, 512M, 1024M, or add additional map lines.
-#map type=ram address=0x10000000 size=256M id=z3_autoconf_fast
-#map type=ram address=0x10000000 size=1024M id=z3_autoconf_fast
-map type=ram address=0x50000000 size=256M id=z3_autoconf_fast
+- `gpclk_src` / `gpclk_div`
+  - GPCLK0 source and divider (default `gpclk_src=5`, `gpclk_div=6` → ~200 MHz
+    on Pi4 with PLLC at 1.2 GHz).
+- `berr_reset_input=0|1`
+  - `0`: GPIO5 is RESET output (legacy CPLD).
+  - `1`: GPIO5 is treated as RESET/BERR input (FC/BERR CPLD).
+- `run_batch_enable=0|1`
+  - Enables the v2 batch ioctl (`PISTORM_IOC_RUN_BATCH`).
 
-# Dedicated Z3 DMA window for PiSCSI (keeps Z2 at 8 MB)
-map type=ram address=0x60000000 size=16M id=piscsi_dma
+Example (stable Pi4 setup):
+```
+sudo modprobe pistorm gpclk_src=5 gpclk_div=6 berr_reset_input=1 run_batch_enable=1
+```
 
-#map type=ram address=0x90000000 size=256M id=z3_autoconf_fast
-#map type=ram address=0xD0000000 size=256M id=z3_autoconf_fast
+You can verify module settings via:
+```
+modinfo pistorm
+```
 
-# Max 8MB of Z2 Fast can be mapped due to addressing space limitations, but for
-# instance 2+4MB can be chained to leave 2MB for something else.
-# Do not map Zorro II Fast RAM unless you absolutely need it, as Z2 address space
-# is very limited. Cases where you may need Zorro II Fast may include emulating a
-# 68000, 68010 or 68EC020, and/or if you are using Kickstart 1.3.
-map type=ram address=0x200000 size=8M id=z2_autoconf_fast
-#map type=ram address=0x200000 size=2M id=z2_autoconf_fast
-#map type=ram address=0x400000 size=4M id=z2_autoconf_fast
+Typical `modinfo` fields to check:
+```
+parm: gpclk_src:GPCLK0 clock source (bcm2835 style: 5=PLLC, 6=PLLD, etc.) (uint)
+parm: gpclk_div:GPCLK0 integer divider (default 6 ~200MHz on Pi3-class) (uint)
+parm: berr_reset_input:Treat GPIO5 (RESET/BERR) as input to sample BERR when CPLD multiplexes it (bool)
+parm: run_batch_enable:Enable PISTORM_IOC_RUN_BATCH v2 batch interface (bool)
+```
 
-# This is fake Chip RAM, may be used on a real Amiga 500 OCS Denise ECS Agnus 8372A
-#
-# For A500 tests, an extra 1MB can be faked at 0x00C00000; with a 8371A/8372A
-# Fat Agnus and RTG enabled, this has been observed to work.
-map type=ram address=0x00C00000 size=1M
+## Userspace batch tuning (kmod backend)
 
-# Map Gayle as a register range.
-# NOTE: Gayle emulation is currently non-functional. Do not enable this.
-#map type=register address=0xD80000 size=0x40000
+Batching is compile-time gated by `PISTORM_ENABLE_BATCH`. When enabled, you can
+cap the batch size at runtime using environment variables:
 
-# Map RTC as a register range.
-map type=register address=0xDC0000 size=0x10000
+- `PISTORM_BATCH_BITS`
+  - Batch size hint in bits. Values are clamped to a maximum of **2560**.
+  - Examples: `64`, `128`, `256`, `512`, `1024`, `2048`, `2560`.
+- `PISTORM_BATCH_OPS`
+  - Directly sets the maximum number of ops per batch (overrides `PISTORM_BATCH_BITS`).
 
-
-# -----------------------------------------------------------------------------
-# IPL
-# -----------------------------------------------------------------------------
-# (No explicit IPL knobs here; see platform logs for IPL NOP count and behavior.)
-
-
-# -----------------------------------------------------------------------------
-# Threads / Timing
-# -----------------------------------------------------------------------------
-# Number of instructions to run every main loop.
-loopcycles 1024
-# Thread affinity/priority hints (host-side scheduling).
-affinity cpu=3,ipl=2,keyboard=1,mouse=1
-rtprio cpu=80,ipl=50,keyboard=50,mouse=50
-
-
-# -----------------------------------------------------------------------------
-# FC Lines
-# -----------------------------------------------------------------------------
-# Optional: enable FC line shadow logging (stub or cpld).
-setvar enable_fc stub
-
-
-# -----------------------------------------------------------------------------
-# Platform Features
-# -----------------------------------------------------------------------------
-# Uncommenting the below this long comment DISABLES RTC emulation, letting
-# reads/writes through to the RTC memory range.
-# There is no need to uncomment it unless you are either using a CDTV, you want
-# to use a physical RTC source present inside the computer, such as on a trapdoor
-# memory expansion board, or if you have a physical A314 intalled, since the
-# A314 uses the RTC address range to communicate with the Amiga, and enabling RTC
-# emulation blocks this communication completely.
-# DO NOT UNCOMMENT THE LINE BELOW UNLESS YOU'VE READ AND UNDERSTOOD THE FIVE
-# LINES ABOVE THIS ONE.
-setvar enable_rtc_emulation 1
-
-# Uncomment to enable RTG
-setvar rtg
-
-# RTG DPMS note:
-# This relied on older VideoCore/TV service paths and is redundant on Pi4 / DRM.
-# With Raylib/DRM it does not work, so leave it disabled.
-#setvar rtg-dpms
-
-# Use 0 to auto-detect the preferred DRM mode.
-setvar rtg-width 0
-setvar rtg-height 0
-# Uncomment the following lines to set the RTG native screen resolution width
-# and height. Default is 1280x720.
-#setvar rtg-width 1280
-#setvar rtg-height 720
-
-# Uncommenting the lines below here sets the specified sample rate for the
-# Pistorm AHI device and enables the PiStorm AHI device respectively. The
-# PiStorm AHI device does not yet work properly, please read the information in
-# the readme file located in the directory platforms/amiga/ahi.
-#setvar pi-ahi-samplerate 44100
-#setvar pi-ahi
-
-# Uncomment to enable CDTV mode (not working, requires Kickstart 1.3+CDTV
-# extended ROM)
-#setvar cdtv
-
-# Uncomment this line to enable the PiSCSI interface
-setvar piscsi
-# Use setvar piscsi0 through piscsi6 to add up to seven mapped drives to the
-# interface.
-setvar piscsi0  ../Amiga/hdf/KernelPiStormBench.hdf
-
-#setvar piscsi1 PI1.hdf
-
-# A special disk that includes PiStorm drivers and utilities, comment out if
-# not needed
-setvar piscsi6 ./src/platforms/amiga/pistorm.hdf
-# Uncomment this line to enable the (currently non-working) Pi-Net interface.
-setvar pi-net
-
-# Uncomment and edit to set custom install locations for the A314 emulation
-setvar pistorm_root /opt/pistorm64
-# or set each explicitly:
-setvar pistorm_a314 /opt/pistorm64/a314
-setvar pistorm_data /opt/pistorm64/data
-setvar a314_shared /opt/pistorm64/data/a314-shared
-
-setvar a314_conf /opt/pistorm64/a314/a314d.conf
-setvar a314_fs_conf /opt/pistorm64/a314/a314fs.conf
-# Uncomment to enable A314 emulation
-setvar a314
-
-# Please take note:
-# At the time of writing this (22 Jun 2021), the mouse and keyboard forwarding
-# (for Amiga only) is by no means perfect. It works properly in Workbench, and
-# in a number of games and applications, but it does not work for everything.
-# Do not rely on the mouse and keyboard forwarding as your only means of input
-# for the host computer.
-
-# Forward keyboard events to host system, defaults to off unless toggle key is
-# pressed, toggled off using F12.
-# Syntax: keyboard [grab key] [grab|nograb] [autoconnect|noautoconnect]
-#   "grab" steals the keyboard from the Pi so Amiga/etc. input is not sent to
-#   the Pi (also helps prevent sending any ctrl-alt-del to the Amiga from
-#   resetting the Pi)
-#
-#   "autoconnect" connects the keyboard to the Amiga/etc. on startup
-#keyboard k nograb noautoconnect
-# Select a specific filename for the keyboard event source.
-# This is typically /dev/input/event1 or event0, but it may be event3 with for
-# instance a wireless keyboard.
-# Use ls /dev/input/event* to check which event files are available and try
-# until you find the one that works.
-#kbfile /dev/input/event1
-# Forward mouse events to host system, defaults to off unless toggle key is
-# pressed on the Pi.
-# Syntax is mouse [device] [toggle key] [autoconnect|noautoconnect]
-# (see "keyboard" above for autoconnect description)
-#mouse /dev/input/mice m noautoconnect
-
-# Uncommenting below moves slow ram to the chip ram giving 1MB of chip ram
-# NOTE: Requires a 1MB ECS Agnus (8372) and a trapdoor memory expansion!
-# setvar move-slow-to-chip
-
-# Swap DF0 with DF1/2/3 - Useful for Kickstart 1.x / Trackloader games that will
-# only boot from DF0
-#setvar swap-df0-df 1
+Example:
+```
+PISTORM_ENABLE_QUEUE=1 PISTORM_BATCH_BITS=2048 ./emulator
 ```
