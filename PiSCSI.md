@@ -2,7 +2,7 @@
 
 PiSCSI provides an Amiga-side SCSI-like block device backed by host files.
 
-For the newer backend and current CD-ROM workflow, see `piscsi64.md`.
+For the newer backend and current CD-ROM workflow, see [[piscsi64]].
 
 Key files:
 - `platforms/amiga/piscsi/`
@@ -26,4 +26,4 @@ For stability:
 
 ## ADF read/write
 
-ADF support is handled via host files in `data/` and device handlers. See ADF-Read-Write.md.
+ADF support is handled via host files in `data/` and device handlers. See [[ADF-Read-Write]].

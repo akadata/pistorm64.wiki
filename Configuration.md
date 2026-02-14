@@ -67,7 +67,7 @@ These config commands set up keyboard/mouse forwarding:
 
 - **Non-JIT (default)**: Musashi core, launched with `./emulator`.
 - **UAE JIT (experimental)**: build with `make USE_UAE_JIT=1 uae-jit` and run
-  `./emulator --jit` (`--jit-fpu` for the FPU JIT). See `UAE-JIT-Status.md` for
+  `./emulator --jit` (`--jit-fpu` for the FPU JIT). See [[UAE-JIT-Status]] for
   the current bring-up state.
 - Current recommendation: keep JIT disabled for normal use; use it only for bring-up/debug work.
 

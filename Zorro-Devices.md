@@ -103,5 +103,5 @@ Z3 devices will be enabled after:
 - Device windows and DMA are validated.
 
 See:
-- `docs/wiki/z3bus_roadmap.md`
-- `docs/wiki/z3bus_tasks.md`
+- [[z3bus_roadmap]]
+- [[z3bus_tasks]]

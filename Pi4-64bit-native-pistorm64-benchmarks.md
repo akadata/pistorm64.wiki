@@ -132,7 +132,7 @@ Typical launch for benchmarking:
 
 These benchmarks use the non-JIT Musashi core. The UAE JIT backend is
 available for bring-up (`make USE_UAE_JIT=1 uae-jit`, `./emulator --jit`) but is
-not part of the validated benchmark path yet. See `UAE-JIT-Status.md` for the
+not part of the validated benchmark path yet. See [[UAE-JIT-Status]] for the
 current state.
 
 The config file used in these tests sets:

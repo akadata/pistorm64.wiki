@@ -14,7 +14,7 @@ Add new issues here as they are discovered.
 
 ## UAE JIT bring-up (AArch64)
 
-- Current state is tracked in `UAE-JIT-Status.md`.
+- Current state is tracked in [[UAE-JIT-Status]].
 - JIT is still bring-up only and does not currently provide a reliable normal-boot runtime path.
 - Runtime still shows a post-init overlay/reset issue (`OVL:0`) in JIT path.
 - Z2 autoconfig can spam "Unexpected WORD read ..." under JIT-width access

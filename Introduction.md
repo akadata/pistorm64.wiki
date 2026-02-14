@@ -24,4 +24,4 @@ Related docs in-tree:
 - `platforms/amiga/ahi/readme.md`
 - `platforms/amiga/net/readme.md`
 - `src/config_file/readme.md`
-- `UAE-JIT-Status.md` (experimental UAE JIT backend status)
+- [[UAE-JIT-Status]] (experimental UAE JIT backend status)

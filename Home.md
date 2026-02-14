@@ -14,35 +14,35 @@ Current status:
 - Windows/macOS remote clients build, but full runtime validation is still pending.
 
 Start here:
-- Introduction.md
-- Quickstart.md
-- Build-and-Install.md
-- Configuration.md
-- Platform-Amiga.md
-- Amiga.md
-- Atari.md
-- Compatibility.md
+- [[Introduction]]
+- [[Quickstart]]
+- [[Build-and-Install]]
+- [[Configuration]]
+- [[Platform-Amiga]]
+- [[Amiga]]
+- [[Atari]]
+- [[Compatibility]]
 
 Feature how-tos:
-- PiSCSI.md
-- piscsi64.md
-- A314.md
-- RemoteWB.md
-- RTG.md
-- Networking.md
-- Audio-AHI.md
-- ADF-Read-Write.md
-- Pi0-Mounts.md
+- [[PiSCSI]]
+- [[piscsi64]]
+- [[A314]]
+- [[RemoteWB]]
+- [[RTG]]
+- [[Networking]]
+- [[Audio-AHI]]
+- [[ADF-Read-Write]]
+- [[Pi0-Mounts]]
 
 Development:
-- Dev-Environment.md
-- Tools.md
-- UAE-JIT-Status.md (experimental UAE JIT backend status)
-- Janus-Bus-Engine.md
-- CPLD.md
-- Zorro-Devices.md
-- z3bus_roadmap.md
-- z3bus_tasks.md
-- Changes-and-Comparison.md
-- Known-Issues.md
-- Troubleshooting.md
+- [[Dev-Environment]]
+- [[Tools]]
+- [[UAE-JIT-Status]] (experimental UAE JIT backend status)
+- [[Janus-Bus-Engine]]
+- [[CPLD]]
+- [[Zorro-Devices]]
+- [[z3bus_roadmap]]
+- [[z3bus_tasks]]
+- [[Changes-and-Comparison]]
+- [[Known-Issues]]
+- [[Troubleshooting]]

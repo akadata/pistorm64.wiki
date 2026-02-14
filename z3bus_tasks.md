@@ -7,7 +7,7 @@ This is a live task list for the Z3 bus migration. Keep it short and practical.
 - [x] Add z3bus.ko skeleton (device/driver registry, static device table)
 - [x] Add build targets for z3bus in top‑level Makefile
 - [x] Document roadmap + tasks
-- [x] Add `docs/wiki/Home.md` link to z3bus roadmap + tasks
+- [x] Add [[Home]] link to z3bus roadmap + tasks
 
 ## Phase 2 — Emulator ↔ Bus Link
 

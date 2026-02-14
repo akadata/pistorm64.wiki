@@ -36,7 +36,7 @@ PISTORM_ENABLE_QUEUE=0 ./emulator --jit
 ```
 
 Keep the initial JIT bring-up config minimal (ROM + chip RAM + platform) and
-add devices incrementally. See `UAE-JIT-Status.md` for the current state and
+add devices incrementally. See [[UAE-JIT-Status]] for the current state and
 known limitations.
 
 ## Notes
@@ -45,7 +45,7 @@ known limitations.
 - BERR is multiplexed onto GPIO5 when `berr_reset_input=1`.
 - Pi4 stability is currently best at GPCLK div=6 (~200 MHz).
 - Current testing coverage: Pi4 8 GB and Pi Zero 2 W.
-- UAE JIT backend is experimental; see `UAE-JIT-Status.md` for current bring-up
+- UAE JIT backend is experimental; see [[UAE-JIT-Status]] for current bring-up
   state and known limitations.
 
 Only the Amiga Makes it Possible.

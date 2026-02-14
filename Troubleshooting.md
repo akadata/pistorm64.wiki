@@ -12,7 +12,7 @@
 ## UAE JIT bring-up stuck after init
 
 - Current state and handoff checklist:
-  - `UAE-JIT-Status.md`
+  - [[UAE-JIT-Status]]
 - Build only the JIT integration target:
 ```
 make USE_UAE_JIT=1 uae-jit
