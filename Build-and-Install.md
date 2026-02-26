@@ -9,10 +9,32 @@ sudo apt-get install vim-nox clang llvm libssl-dev \
      libdrm-dev libegl1-mesa-dev libgles2-mesa-dev \
      libgbm-dev  libasound2-dev
 ```
-
-- Emulator:
+- Clone Pistorm64: 
+```bash
+git clone https://github.com/akadata/pistorm64
 ```
-make
+
+- User and Groups:
+```bash
+# Create group pistorm with GID 1001 (only if it doesn't already exist)
+sudo groupadd pistorm 2>/dev/null || true
+
+# Create system user pistorm, primary group pistorm, home /opt/pistorm64, no-login shell
+sudo useradd \
+    -g pistorm \
+    -d /opt/pistorm64 \
+    -s /usr/sbin/nologin \
+    -r \
+    pistorm 2>/dev/null || true
+
+# Add your user to pistorm group
+sudo usermod -aG pistorm $USER```
+
+
+- Full Install:
+```bash
+cd ~/pistorm64
+make full
 ```
 
 - UAE JIT backend (bring-up/developer use only): JIT does not currently work 
@@ -29,9 +51,10 @@ make USE_UAE_JIT=0 uae-jit
 ```
 make clean
 ```
-- Full - a Complete install and system customisation 
+
+- Emulator and partial rebuilds 
 ```bash
-make full
+make -j4 emulator 
 ``` 
 
 - Kernel module:
@@ -72,3 +95,39 @@ All Python services must use env-based paths (no `~` or hard-coded `/opt`).
 
 - Use Musashi/non-JIT for normal operation.
 - JIT remains under active bring-up and is not yet a stable production path.
+
+- Make help: 
+```bash
+Available targets:
+make                             Build emulator (kmod backend default)
+make PISTORM_KMOD=0              Build emulator with legacy userspace GPIO - Depreciated. 
+make clean                       Remove build artifacts
+make amiga-net                   Build Amiga net driver (.device)
+make amiga-net64                 Build Amiga net64 driver (.device)
+make amiga-piscsi                Build Amiga PiSCSI driver + bootrom
+make amiga-piscsi64              Build Amiga PiSCSI64 Z3 driver + bootrom
+make amiga-pirtg64               Build Amiga PiRTG64 driver (.card)
+make amiga-ahi                   Build Amiga AHI driver (.audio)
+make amiga-pissa                 Build Amiga PISSA crypto tools
+make amiga-pissl                 Build Amiga PISSL TLS tools
+make amiga-all                   Build all Amiga-side drivers
+make amiga-clean                 Clean Amiga-side driver build artifacts
+make piscsi64-remote             Build PiSCSI64 remote export daemon (Linux/Unix)
+make piscsi64-remote-server      Build PiSCSI64 remote export daemon alias (Linux/Unix)
+make piscsi64-remote-client      Build PiSCSI64 remote probe client
+make install [PREFIX=… DESTDIR=…] Install emulator, data/, configs, piscsi.rom + piscsi64.rom, a314 files
+make install-boot-firmware       Safely install boot/firmware config+cmdline (preserves current root=, rootfstype=)
+make uninstall [PREFIX=… DESTDIR=…] Remove installed tree
+make kernel_module               Build pistorm.ko + z3bus.ko (out-of-tree)
+make kernel_module_pistorm       Build pistorm.ko only (out-of-tree)
+make kernel_module_z3bus         Build z3bus.ko only (out-of-tree)
+make kernel_install              Install pistorm.ko + z3bus.ko via kernel_module/Makefile (no build)
+make kernel_install_build        Build + install pistorm.ko + z3bus.ko
+make kernel_install_pistorm      Install pistorm.ko only via kernel_module/Makefile
+make kernel_install_z3bus        Install z3bus.ko only via kernel_module/Makefile
+make kernel_clean                Clean kernel module build outputs
+make                             Build interactive bus monitor
+make full                        Stop emulator, rebuild kmod+userland, install
+make uae-jit                     Build UAE AArch64 JIT objects (libuae.a)
+make uae-opcodes                 Regenerate UAE CPU/JIT opcode tables
+```
