@@ -2,20 +2,37 @@
 
 ## Build targets
 
+- PiOS: Debian Trixie 13
+```bash
+sudo apt-get install vim-nox clang llvm libssl-dev \
+     linux-headers-6.12.62+rpt-rpi-v8 \
+     libdrm-dev libegl1-mesa-dev libgles2-mesa-dev \
+     libgbm-dev  libasound2-dev
+```
+
 - Emulator:
 ```
 make
 ```
 
-- UAE JIT backend (bring-up/developer use only):
+- UAE JIT backend (bring-up/developer use only): JIT does not currently work 
+  and having found we don't actually need JIT, it may be removed.
+  Choice 343x A600 9.97x A4000 68040 @25MHz speed with 189Mips, 104 MFlops and 
+  181953 truthful Dhrystones and 3.77x Chip. 1120x Fast 1123x ROM speeds 
+  with Virtual Amiga status on SysInfo 4.5b12 or fake it with JIT and a 12mb binary vs 2.2M without 
+  on a standard kernel and almost double those with custom kernel 
 ```
-make USE_UAE_JIT=1 uae-jit
+make USE_UAE_JIT=0 uae-jit
 ```
 
 - Clean:
 ```
 make clean
 ```
+- Full - a Complete install and system customisation 
+```bash
+make full
+``` 
 
 - Kernel module:
 ```
