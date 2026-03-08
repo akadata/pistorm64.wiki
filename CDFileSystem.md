@@ -1,4 +1,4 @@
-# Using PiSCSI64 CD‑ROM ISOs to Move Files onto Your Amiga
+# Using PiSCSI CD‑ROM ISOs to Move Files onto Your Amiga
 
 This page explains how to move files from your modern machine to your classic Amiga by presenting them as a read‑only CD‑ROM via **PiSCSI64**. The Amiga just sees a normal CD, while the Pi side feeds it an ISO image.
 
@@ -6,8 +6,8 @@ This page explains how to move files from your modern machine to your classic Am
 
 On the Amiga side:
 
-* Working PiStorm64/PiSCSI64 setup
-* PiSCSI64 driver installed (e.g. `pi-scsi64.device`)
+* Working PiStorm64/PiSCSI setup
+* PiSCSI driver installed (e.g. `pi-scsi.device`)
 * `L:CDFileSystem` (Commodore or AsimCDFS/CacheCDFS/etc.)
 
 On the Pi / host side:
@@ -24,7 +24,7 @@ Create (or edit) `DEVS:DosDrivers/CD0` on the Amiga with contents similar to:
 ```ini
 CD0:
 FileSystem      = L:CDFileSystem
-Device          = pi-scsi64.device
+Device          = pi-scsi.device
 Unit            = 3
 Flags           = 0
 Surfaces        = 1
@@ -46,7 +46,7 @@ DosType         = 0x43443031
 
 Key points:
 
-* `Device = pi-scsi64.device` — this is the new PiSCSI64 device driver.
+* `Device = pi-scsi.device` — this is the new PiSCSI64 device driver.
 * `Unit = 3` — this example uses SCSI ID 3 for the CD‑ROM. Match this to your PiSCSI64 config.
 * `SectorSize = 2048` — standard CD‑ROM sector size.
 * `DosType = 0x43443031` — `"CD01"`, the standard CD filesystem type.
@@ -100,15 +100,15 @@ In your PiStorm64 emulator configuration (e.g. `default.cfg`), tell PiSCSI64 to 
 Add the following lines:
 
 ```text
-setvar piscsi64
+setvar piscsi
 
-setvar piscsi64_3 cdrom:~/amiga_iso/tsvideo.iso
+setvar piscsi3 cdrom:~/amiga_iso/tsvideo.iso
 ```
 
 Meaning:
 
-* `setvar piscsi64` — enables the PiSCSI64 engine.
-* `piscsi64_3` — configures unit/SCSI ID 3.
+* `setvar piscsi` — enables the PiSCSI64 engine.
+* `piscsi3` — configures unit/SCSI ID 3.
 * `cdrom:~/amiga_iso/tsvideo.iso` — treat this file as a CD‑ROM image.
 
 Restart the emulator (or re‑read the config) so the new PiSCSI64 settings take effect.
@@ -151,19 +151,19 @@ On a PiStorm system, networking stacks and file protocols can introduce overhead
 * No TCP/IP, SMB or NFS configuration.
 * Reproducible “snapshots” of content: each ISO is a frozen, known‑good set of files.
 
-You can keep multiple ISOs on the Pi (e.g. `tools.iso`, `games.iso`, `videos.iso`) and just flip the `piscsi64_3` setting or maintain several units.
+You can keep multiple ISOs on the Pi (e.g. `tools.iso`, `games.iso`, `videos.iso`) and just flip the `piscsi3` setting or maintain several units.
 
 ## Tips and variations
 
 * Multiple CD images:
 
   ```text
-  setvar piscsi64
-  setvar piscsi64_3 cdrom:~/amiga_iso/tools.iso
-  setvar piscsi64_4 cdrom:~/amiga_iso/videos.iso
+  setvar piscsi
+  setvar piscsi3 cdrom:~/amiga_iso/tools.iso
+  setvar piscsi4 cdrom:~/amiga_iso/videos.iso
   ```
 
-  Then create `CD0:` for unit 3, `CD1:` for unit 4 if desired.
+  Then create `CD3:` for unit 3, `CD4:` for unit 4 if desired.
 
 * ISO rebuild loop: whenever you add files to the source dir, just re‑run `genisoimage` to rebuild the ISO.
 
@@ -171,9 +171,9 @@ You can keep multiple ISOs on the Pi (e.g. `tools.iso`, `games.iso`, `videos.iso
 
 ## Summary
 
-1. Create or edit `CD0:` to use `pi-scsi64.device` unit 3 with `CDFileSystem`.
+1. Create or edit `CD0:` to use `pi-scsi.device` unit 3 with `CDFileSystem`.
 2. Build an ISO with `genisoimage` on the Pi.
-3. Point `piscsi64_3` at that ISO with `cdrom:...` in the PiStorm config.
+3. Point `piscsi3` at that ISO with `cdrom:...` in the PiStorm config.
 4. Mount `CD0:` on the Amiga and copy files as needed.
 
 With PiSCSI64 acting as a virtual CD‑ROM drive, moving files to your Amiga becomes as easy as building a new ISO and restarting the emulator.
