@@ -1,4 +1,4 @@
-# PiStorm64 Wiki
+# PiStorm64 - The Janus Bus Engine, its PiStorm but not as you know it...
 
 Welcome to the PiStorm64 wiki for this repository. These pages document build, install, configuration, and platform features, plus how we integrated Pi-side services (A314, PiSCSI, RTG, AHI, networking) and the development environment under `/opt/amiga`.
 
